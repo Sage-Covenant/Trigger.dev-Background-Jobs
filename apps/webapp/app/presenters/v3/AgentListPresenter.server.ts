@@ -5,9 +5,6 @@ import {
 } from "@trigger.dev/database";
 import { ClickHouse } from "@internal/clickhouse";
 import { z } from "zod";
-import { $replica } from "~/db.server";
-import { clickhouseClient } from "~/services/clickhouseInstance.server";
-import { singleton } from "~/utils/singleton";
 import { findCurrentWorkerFromEnvironment } from "~/v3/models/workerDeployment.server";
 
 export type AgentListItem = {
@@ -281,8 +278,3 @@ export class AgentListPresenter {
   }
 }
 
-export const agentListPresenter = singleton("agentListPresenter", setupAgentListPresenter);
-
-function setupAgentListPresenter() {
-  return new AgentListPresenter(clickhouseClient, $replica);
-}

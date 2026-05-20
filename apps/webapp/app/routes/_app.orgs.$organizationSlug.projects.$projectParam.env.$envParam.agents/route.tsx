@@ -34,8 +34,10 @@ import { findEnvironmentBySlug } from "~/models/runtimeEnvironment.server";
 import {
   type AgentListItem,
   type AgentActiveState,
-  agentListPresenter,
+  AgentListPresenter,
 } from "~/presenters/v3/AgentListPresenter.server";
+import { $replica } from "~/db.server";
+import { clickhouseFactory } from "~/services/clickhouse/clickhouseFactoryInstance.server";
 import { requireUserId } from "~/services/session.server";
 import { EnvironmentParamSchema, v3RunsPath, v3PlaygroundAgentPath } from "~/utils/pathBuilder";
 import { cn } from "~/utils/cn";
@@ -58,7 +60,13 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
     throw new Response(undefined, { status: 404, statusText: "Environment not found" });
   }
 
-  const result = await agentListPresenter.call({
+  const clickhouse = await clickhouseFactory.getClickhouseForOrganization(
+    project.organizationId,
+    "standard"
+  );
+  const presenter = new AgentListPresenter(clickhouse, $replica);
+
+  const result = await presenter.call({
     organizationId: project.organizationId,
     projectId: project.id,
     environmentId: environment.id,

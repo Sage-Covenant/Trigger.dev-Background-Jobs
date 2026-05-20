@@ -1,6 +1,6 @@
-import { ClickHouse } from "@internal/clickhouse";
 import invariant from "tiny-invariant";
 import { env } from "~/env.server";
+import { clickhouseFactory } from "~/services/clickhouse/clickhouseFactoryInstance.server";
 import { singleton } from "~/utils/singleton";
 import { meter, provider } from "~/v3/tracer.server";
 import { SessionsReplicationService } from "./sessionsReplicationService.server";
@@ -21,22 +21,8 @@ function initializeSessionsReplicationInstance() {
 
   console.log("🗃️  Sessions replication service enabled");
 
-  const clickhouse = new ClickHouse({
-    url: env.SESSION_REPLICATION_CLICKHOUSE_URL,
-    name: "sessions-replication",
-    keepAlive: {
-      enabled: env.SESSION_REPLICATION_KEEP_ALIVE_ENABLED === "1",
-      idleSocketTtl: env.SESSION_REPLICATION_KEEP_ALIVE_IDLE_SOCKET_TTL_MS,
-    },
-    logLevel: env.SESSION_REPLICATION_CLICKHOUSE_LOG_LEVEL,
-    compression: {
-      request: true,
-    },
-    maxOpenConnections: env.SESSION_REPLICATION_MAX_OPEN_CONNECTIONS,
-  });
-
   const service = new SessionsReplicationService({
-    clickhouse: clickhouse,
+    clickhouseFactory,
     pgConnectionUrl: DATABASE_URL,
     serviceName: "sessions-replication",
     slotName: env.SESSION_REPLICATION_SLOT_NAME,
